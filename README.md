@@ -55,6 +55,6 @@ Optional custom start time.
 | **ALT + F4** (or Cmd+Q) | Close window                  |
 
 ## Demo
+<img width="1048" height="884" alt="imagen" src="https://github.com/user-attachments/assets/60675eda-6ff2-452c-9717-d4154d120f7d" />
 
-![Competition Clock Demo](demo.gif)
 

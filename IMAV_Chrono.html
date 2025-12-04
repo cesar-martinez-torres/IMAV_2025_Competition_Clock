@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>IMAV 2025</title>
+  <style>
+    :root {
+      --green:#16a34a;
+      --orange:#f97316;
+      --red:#ef4444;
+      --white:#ffffff;
+      --muted:#9aa3b2;
+      --bg:#000000;      /* fondo normal (negro) */
+      --bg-final:#800000;/* rojo al finalizar */
+    }
+    * { box-sizing:border-box; }
+    body {
+      margin:0;
+      min-height:100vh;
+      background:var(--bg);
+      color:var(--white);
+      font-family:system-ui,-apple-system,"Segoe UI",Roboto,Inter,Arial,sans-serif;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:16px;
+      transition: background .25s ease, color .25s ease;
+    }
+    /* Modo claro (tecla B) */
+    body.light {
+      background:#ffffff;
+      color:#000000;
+    }
+
+    .wrap {
+      width:min(900px,94vw);
+      display:grid;
+      gap:20px;
+      justify-items:center;
+      text-align:center;
+    }
+
+    /* LOGO grande */
+    .logo {
+      width:min(640px,90vw);
+      height:auto;
+      max-height:420px;
+      object-fit:contain;
+      background:#0a0a0a;
+      border:1px solid #1a1a1a;
+      border-radius:16px;
+      padding:10px;
+      transition: background .25s ease, border-color .25s ease;
+    }
+    body.light .logo {
+      background:#f5f5f5;
+      border-color:#e5e5e5;
+    }
+
+    .inputs {
+      display:grid;
+      grid-template-columns:1fr;
+      gap:10px;
+      width:min(520px,100%);
+    }
+
+    .row {
+      display:grid;
+      gap:8px;
+      width:100%;
+    }
+
+    .input-time {
+      display:grid;
+      grid-template-columns:auto 1fr;
+      gap:10px;
+      align-items:center;
+      width:100%;
+    }
+    .input-time label { color:var(--muted); }
+
+    .input-time input[type="text"]{
+      background:#0f0f0f;
+      color:var(--white);
+      border:1px solid #1f1f1f;
+      border-radius:10px;
+      padding:10px 12px;
+      font-size:1.1rem;
+      text-align:center;
+      font-variant-numeric:tabular-nums;
+      transition: background .25s ease, color .25s ease, border-color .25s ease;
+    }
+    body.light .input-time input[type="text"]{
+      background:#ffffff;
+      color:#000000;
+      border-color:#d0d0d0;
+    }
+
+    .mode-row {
+      display:grid;
+      grid-template-columns:auto auto auto;
+      gap:10px;
+      align-items:center;
+      justify-content:flex-start;
+      font-size:.95rem;
+      color:var(--muted);
+    }
+    .mode-row label {
+      display:flex;
+      align-items:center;
+      gap:6px;
+      cursor:pointer;
+    }
+
+    #timer {
+      font-variant-numeric:tabular-nums;
+      font-weight:800;
+      letter-spacing:.04em;
+      font-size:clamp(64px,13vw,160px);
+      text-shadow:0 0 18px rgba(255,255,255,.15);
+      line-height:1;
+    }
+
+    .buttons {
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:12px;
+      width:100%;
+    }
+    button {
+      appearance:none;
+      border:none;
+      border-radius:12px;
+      padding:14px 16px;
+      font-size:1.2rem;
+      font-weight:700;
+      color:var(--white);
+      cursor:pointer;
+      box-shadow:0 8px 24px rgba(0,0,0,.35);
+      transition: transform .02s ease, filter .15s ease;
+    }
+    button:active { transform:translateY(1px); }
+    .start { background:var(--green); }
+    .pause { background:var(--orange); }
+    .stop  { background:var(--red); }
+    button:hover { filter:brightness(1.08); }
+
+    .message {
+      min-height:1.2em;
+      font-size:.85rem;
+      color:#fca5a5;
+    }
+    body.light .message {
+      color:#b91c1c;
+    }
+
+    .hidden { display:none; }
+
+    @media (max-width:480px){
+      .buttons { grid-template-columns:1fr; }
+      .input-time { grid-template-columns:1fr; }
+      .mode-row { grid-template-columns:1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap" role="main" aria-label="Cronómetro IMAV 2025">
+    <!-- Logo -->
+    <img id="teamLogo" class="logo" alt="" src=""
+         loading="lazy" decoding="async" width="640" height="420" />
+
+    <!-- MENÚ (se oculta/muestra con H) -->
+    <div class="inputs">
+      <div class="row togglable">
+        <input id="logoInput" type="file" accept="image/*" />
+      </div>
+
+      <div class="row togglable">
+        <div class="mode-row">
+          <span>Dirección:</span>
+          <label>
+            <input type="radio" name="mode" value="up" checked />
+            Ascendente
+          </label>
+          <label>
+            <input type="radio" name="mode" value="down" />
+            Descendente
+          </label>
+        </div>
+      </div>
+
+      <div class="row togglable">
+        <div class="input-time">
+          <label for="startTime">Tiempo inicial (MM:SS)</label>
+          <input id="startTime" type="text" placeholder="00:00" value=""
+                 inputmode="numeric" pattern="^\\d{1,2}:\\d{2}$" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Mensaje de validación -->
+    <div id="message" class="message"></div>
+
+    <!-- Display del tiempo -->
+    <div id="timer" aria-live="polite">00:00</div>
+
+    <!-- Botones -->
+    <div class="buttons">
+      <button class="start" id="btnStart" type="button">Start</button>
+      <button class="pause" id="btnPause" type="button">Pause</button>
+      <button class="stop"  id="btnStop"  type="button">Stop</button>
+    </div>
+  </main>
+
+  <script>
+    const LIMIT_MS = 30 * 60 * 1000; // 30 minutos fijo
+
+    const display        = document.getElementById('timer');
+    const btnStart       = document.getElementById('btnStart');
+    const btnPause       = document.getElementById('btnPause');
+    const btnStop        = document.getElementById('btnStop');
+    const logoInput      = document.getElementById('logoInput');
+    const teamLogo       = document.getElementById('teamLogo');
+    const startTimeInput = document.getElementById('startTime');
+    const messageEl      = document.getElementById('message');
+
+    let rafId       = null;
+    let startTs     = null;
+    let accElapsed  = 0;    // ms acumulados
+    let running     = false;
+    let finished    = false;
+    let configReady = false;
+
+    let cfgStartMs  = 0;
+    let mode        = 'up'; // 'up' o 'down'
+
+    const fmt = (ms)=>{
+      const total = Math.max(0, Math.floor(ms / 1000));
+      const mm = String(Math.floor(total/60)).padStart(2,'0');
+      const ss = String(total%60).padStart(2,'0');
+      return `${mm}:${ss}`;
+    };
+
+    function showMessage(text){
+      messageEl.textContent = text || '';
+    }
+
+    // Cambia el placeholder según el modo
+    function updatePlaceholder(m){
+      if(m === 'down'){
+        startTimeInput.placeholder = '30:00';
+      } else {
+        startTimeInput.placeholder = '00:00';
+      }
+    }
+
+    // Leer tiempo inicial según modo:
+    //  - Ascendente: sin valor => 00:00
+    //  - Descendente: sin valor => 30:00
+    //  - En ambos casos se recorta a [0, 30:00]
+    function readConfig(){
+      showMessage('');
+      const raw = String(startTimeInput.value || '').trim();
+
+      // obtener modo seleccionado
+      const modeInput = document.querySelector('input[name="mode"]:checked');
+      const m = modeInput ? modeInput.value : 'up';
+
+      let startMsRaw = null;
+
+      if (raw === '') {
+        // sin valor => usar por defecto según modo
+        if (m === 'down') {
+          startMsRaw = LIMIT_MS;      // 30:00
+        } else {
+          startMsRaw = 0;             // 00:00
+        }
+      } else {
+        const match = raw.match(/^(\d{1,2}):(\d{2})$/);
+        if (!match) {
+          showMessage('Formato de tiempo no válido. Usa MM:SS, por ejemplo 05:30.');
+          return null;
+        }
+        let mm = parseInt(match[1], 10);
+        let ss = parseInt(match[2], 10);
+        if (isNaN(mm) || isNaN(ss)) {
+          showMessage('Tiempo inicial no válido.');
+          return null;
+        }
+        mm = Math.max(0, mm);
+        ss = Math.max(0, Math.min(59, ss));
+        let ms = (mm*60 + ss) * 1000;
+        // recortar a [0, 30:00]
+        if (ms > LIMIT_MS) ms = LIMIT_MS;
+        if (ms < 0) ms = 0;
+        startMsRaw = ms;
+      }
+
+      return {
+        startMs: startMsRaw,
+        mode:    (m === 'down') ? 'down' : 'up'
+      };
+    }
+
+    function setBackgroundFinished(on){
+      if(on){
+        document.body.style.background = 'var(--bg-final)'; // rojo
+      } else {
+        document.body.style.background = ''; // deja que la clase .light o normal mande
+      }
+    }
+
+    function step(){
+      const now = Date.now();
+      const elapsed = accElapsed + (now - startTs); // ms desde que arrancó
+
+      if (mode === 'up') {
+        const current = cfgStartMs + elapsed;
+        if (current >= LIMIT_MS) {
+          display.textContent = fmt(LIMIT_MS);
+          finished = true;
+          stop(false);
+          setBackgroundFinished(true);
+          return;
+        }
+        display.textContent = fmt(current);
+      } else { // down
+        const current = cfgStartMs - elapsed;
+        if (current <= 0) {
+          display.textContent = fmt(0);
+          finished = true;
+          stop(false);
+          setBackgroundFinished(true);
+          return;
+        }
+        display.textContent = fmt(current);
+      }
+
+      rafId = requestAnimationFrame(step);
+    }
+
+    function start(){
+      if (running) return;
+
+      // Si no hay config o ya terminó, leer menú
+      if (!configReady || finished) {
+        const conf = readConfig();
+        if (!conf) return; // error en configuración
+        cfgStartMs  = conf.startMs;
+        mode        = conf.mode;
+        configReady = true;
+        finished    = false;
+        accElapsed  = 0;
+        setBackgroundFinished(false);
+        // Mostrar tiempo inicial antes de arrancar
+        display.textContent = fmt(cfgStartMs);
+      }
+
+      running = true;
+      startTs = Date.now();
+      rafId   = requestAnimationFrame(step);
+    }
+
+    function pause(){
+      if (!running) return;
+      running = false;
+      cancelAnimationFrame(rafId);
+      rafId = null;
+      accElapsed += Date.now() - startTs;
+    }
+
+    function stop(reset=true){
+      running = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId      = null;
+      startTs    = null;
+      accElapsed = 0;
+
+      if (reset) {
+        finished    = false;
+        configReady = false; // fuerza releer menú al siguiente Start
+        setBackgroundFinished(false);
+        showMessage('');
+        display.textContent = fmt(0);
+      }
+    }
+
+    // Botones
+    btnStart.onclick = start;
+    btnPause.onclick = pause;
+    btnStop.onclick  = () => stop(true);
+
+    // Logo
+    logoInput.onchange = (e)=>{
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => teamLogo.src = ev.target.result;
+      r.readAsDataURL(f);
+    };
+
+    // Cambiar placeholder al cambiar modo
+    document.querySelectorAll('input[name="mode"]').forEach(radio=>{
+      radio.addEventListener('change', ()=>{
+        if (radio.checked) updatePlaceholder(radio.value);
+      });
+    });
+
+    // Teclas rápidas
+    window.addEventListener('keydown',(ev)=>{
+      if(ev.code === 'Space'){
+        ev.preventDefault();
+        running ? pause() : start();
+      } else if(ev.code === 'Escape'){
+        stop(true);
+      } else if(ev.key === 'h' || ev.key === 'H'){
+        document.querySelectorAll('.togglable').forEach(el => el.classList.toggle('hidden'));
+      } else if(ev.key === 'b' || ev.key === 'B'){
+        if (finished) return; // si ya terminó (rojo), no cambiamos fondo
+        document.body.classList.toggle('light');
+        document.body.style.background = ''; // limpia inline si lo hubiera
+      }
+    });
+
+    // Estado inicial
+    updatePlaceholder('up');
+    display.textContent = fmt(0);
+  </script>
+</body>
+</html>
